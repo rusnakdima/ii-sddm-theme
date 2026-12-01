@@ -14,22 +14,28 @@ import QtQuick.Layouts
 FocusScope {
     id: userIsland
 
-    readonly property int otherUserIndex: userModel.count
+    readonly property int userCount: userModel ? userModel.count : 0
+    readonly property int otherUserIndex: userCount
     readonly property string otherUserLabel: qsTr("Other user")
 
-    property int currentIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : otherUserIndex
+    property int currentIndex: {
+        if (userCount <= 0)
+            return otherUserIndex;
+        const index = userModel.lastIndex;
+        return (index >= 0 && index < userCount) ? index : otherUserIndex;
+    }
     property bool isOpen: userPopup.opened
 
     readonly property bool isOtherUser: currentIndex === otherUserIndex
     readonly property string currentText: isOtherUser
         ? otherUserLabel
-        : (currentIndex >= 0 && currentIndex < userModel.count ? nameAt(currentIndex) : "")
+        : (currentIndex >= 0 && currentIndex < userCount ? nameAt(currentIndex) : "")
 
     readonly property int baseHeight: 42
     readonly property int baseWidth: Math.ceil(Math.max(150, selectedTextMetrics.advanceWidth + 70))
     readonly property int popupWidth: Math.ceil(Math.max(baseWidth, longestTextMetrics.advanceWidth + 100))
     readonly property int rowHeight: 42
-    readonly property int popupHeight: (userModel.count + 1) * (rowHeight + 6) + 12
+    readonly property int popupHeight: (userCount + 1) * (rowHeight + 6) + 12
 
     signal selectionChanged()
     signal accepted()
@@ -54,7 +60,7 @@ FocusScope {
     }
 
     function selectRow(i) {
-        if (i < 0 || i > userModel.count)
+        if (i < 0 || i > userIsland.userCount)
             return;
         userIsland.currentIndex = i;
         userPopup.close();
@@ -101,7 +107,7 @@ FocusScope {
         font.pixelSize: Appearance.font.pixelSize.normal
         text: {
             var longest = userIsland.otherUserLabel;
-            for (var i = 0; i < userModel.count; i++) {
+            for (var i = 0; i < userIsland.userCount; i++) {
                 var name = userIsland.nameAt(i);
                 if (name && name.length > longest.length)
                     longest = name;
@@ -192,7 +198,7 @@ FocusScope {
 
         contentItem: ListView {
             id: userList
-            model: userModel.count + 1
+            model: userIsland.userCount + 1
             clip: true
             interactive: true
             spacing: 6
