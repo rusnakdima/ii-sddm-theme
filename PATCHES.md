@@ -6,7 +6,7 @@ new upstream releases.
 
 | File | Change | Reason |
 | --- | --- | --- |
-| `Components/UserButton.qml` | Always-visible dropdown; appends an **"Other user"** row after `userModel`; hardcoded avatar for `dmitriy`; `selectionChanged()` / `accepted()` signals; guards `lastIndex` and falls back to "Other user" when SDDM scans zero accounts | User list stays a dropdown; "Other user" reveals the free-form username field; a broken SDDM user scan no longer leaves a blank selector |
+| `Components/UserButton.qml` | Always-visible dropdown; appends an **"Other user"** row after `userModel`; `selectionChanged()` / `accepted()` signals; guards `lastIndex` and falls back to "Other user" when SDDM scans zero accounts | User list stays a dropdown; "Other user" reveals the free-form username field; a broken SDDM user scan no longer leaves a blank selector |
 | `Components/InputLogin.qml` | Extra username `TextField` above the password field, shown only for "Other user"; login uses the typed name in that case, the dropdown selection otherwise; trim/lowercase rules preserved | Allow authenticating arbitrary usernames without giving up the dropdown |
 | `Components/Input.qml` | Wires `selectUser` selection/accepted signals to focus the active field | Keyboard focus follows the chosen user source |
 | `Components/Colors.qml` | Custom colour palette | Matches the rest of the desktop theme |

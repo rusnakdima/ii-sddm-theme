@@ -49,10 +49,10 @@ FocusScope {
     }
 
     function avatarAt(i) {
-        var name = nameAt(i);
-        return name === "dmitriy"
-            ? "file:///home/dmitriy/Pictures/ava/ava-violet-2x.png"
-            : iconAt(i);
+        // userModel already resolves ~/.face.icon, the SDDM faces directory and
+        // AccountsService. Never special-case a username here: the greeter is
+        // installed on machines with different accounts.
+        return iconAt(i);
     }
 
     function labelAt(i) {
