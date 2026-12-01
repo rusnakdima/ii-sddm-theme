@@ -38,12 +38,6 @@ Pane {
                 const ext = bg.split(".").pop()?.toLowerCase() || "";
                 return ["avi", "mp4", "mov", "mkv", "m4v", "webm", "ogv", "flv", "wmv", "qt", "3gp"].includes(ext);
             }
-            readonly property bool isAnimatedImage: {
-                const bg = config.Background?.toString() || "";
-                if (!bg) return false;
-                const ext = bg.split(".").pop()?.toLowerCase() || "";
-                return ["gif", "webp", "mng", "apng"].includes(ext);
-            }
             property bool showFallbackColor: false
 
             anchors.fill: parent
