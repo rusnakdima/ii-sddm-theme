@@ -36,7 +36,13 @@ Pane {
                 const bg = config.Background?.toString() || "";
                 if (!bg) return false;
                 const ext = bg.split(".").pop()?.toLowerCase() || "";
-                return ["avi", "mp4", "mov", "mkv", "m4v", "webm"].includes(ext);
+                return ["avi", "mp4", "mov", "mkv", "m4v", "webm", "ogv", "flv", "wmv", "qt", "3gp"].includes(ext);
+            }
+            readonly property bool isAnimatedImage: {
+                const bg = config.Background?.toString() || "";
+                if (!bg) return false;
+                const ext = bg.split(".").pop()?.toLowerCase() || "";
+                return ["gif", "webp", "mng", "apng"].includes(ext);
             }
             property bool showFallbackColor: false
 
@@ -53,12 +59,14 @@ Pane {
             visible: true
 
             Component.onCompleted: {
-                // Playing video backgrounds floods sddm-helper with ffmpeg
-                // stderr and leaks memory. Use the static placeholder instead.
+                // Animated images (WebP/GIF) play through AnimatedImage without
+                // FFmpeg's noisy h264 decoder. Real videos still use the static
+                // placeholder so sddm-helper cannot accumulate their stderr.
+                const background = config.background || config.Background || "";
                 if (isVideo) {
                     source = config.BackgroundPlaceholder || "";
                 } else {
-                    source = config.background || config.Background || "";
+                    source = background;
                 }
             }
 
