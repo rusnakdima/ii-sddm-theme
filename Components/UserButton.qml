@@ -43,10 +43,7 @@ FocusScope {
     }
 
     function avatarAt(i) {
-        var name = nameAt(i);
-        return name === "dmitriy"
-            ? "file:///home/dmitriy/Pictures/ava/ava-violet-2x.png"
-            : iconAt(i);
+        return iconAt(i);
     }
 
     function labelAt(i) {
