@@ -6,7 +6,7 @@ new upstream releases.
 
 | File | Change | Reason |
 | --- | --- | --- |
-| `Main.qml` | Disables video background playback; uses the static placeholder instead | Prevents ffmpeg stderr flooding and memory growth in sddm-helper |
+| `Main.qml` | Keeps animated WebP/GIF backgrounds; disables FFmpeg video playback and uses the static placeholder for video files | Live backgrounds work without flooding sddm-helper stderr |
 | `Components/UserButton.qml` | Always-visible dropdown; appends an **"Other user"** row after `userModel`; `selectionChanged()` / `accepted()` signals; guards `lastIndex` and falls back to "Other user" when SDDM scans zero accounts | User list stays a dropdown; "Other user" reveals the free-form username field; a broken SDDM user scan no longer leaves a blank selector |
 | `Components/InputLogin.qml` | Extra username `TextField` above the password field, shown only for "Other user"; login uses the typed name in that case, the dropdown selection otherwise; trim/lowercase rules preserved | Allow authenticating arbitrary usernames without giving up the dropdown |
 | `Components/Input.qml` | Wires `selectUser` selection/accepted signals to focus the active field | Keyboard focus follows the chosen user source |
