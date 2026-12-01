@@ -53,9 +53,10 @@ Pane {
             visible: true
 
             Component.onCompleted: {
+                // Playing video backgrounds floods sddm-helper with ffmpeg
+                // stderr and leaks memory. Use the static placeholder instead.
                 if (isVideo) {
-                    player.source = Qt.resolvedUrl(config.Background);
-                    player.play();
+                    source = config.BackgroundPlaceholder || "";
                 } else {
                     source = config.background || config.Background || "";
                 }
