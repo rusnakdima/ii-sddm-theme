@@ -16,8 +16,29 @@ Item {
     id: waffle
 
     property bool unlocked: false
+    // Same readiness gate as InputLogin.qml: submitting before the
+    // greeter<->daemon handshake (sddm.connected) loses the Login
+    // message silently — fast login right after the greeter appears
+    // never reaches SDDM. Timer fallback opens the gate on its own.
+    property bool loginReady: false
 
     anchors.fill: parent
+
+    Timer {
+        id: readyFallbackTimer
+        interval: 3000
+        running: true
+        repeat: false
+        onTriggered: waffle.loginReady = true
+    }
+
+    Connections {
+        target: sddm
+        function onConnected() {
+            waffle.loginReady = true;
+            readyFallbackTimer.stop();
+        }
+    }
 
     SDDM.TextConstants {
         id: textConstants
@@ -282,12 +303,35 @@ Item {
                     passwordField.enabled = true;
                     passwordField.visible = true;
                 }
+
+                // Back to the editable password form. clearPassword only
+                // for a real auth failure; a timeout never reached SDDM,
+                // so the typed password is still worth keeping.
+                function resetLoginUi(clearPassword) {
+                    if (clearPassword)
+                        passwordField.text = "";
+                    passwordField.visible = true;
+                    passwordField.enabled = true;
+                    passwordField.focus = true;
+                    rightPanel.visible = true;
+                    leftPanel.visible = true;
+                    falsePass.visible = false;
+                    bootani.stop();
+                }
+
+                Timer {
+                    id: loginTimeoutTimer
+                    interval: 15000
+                    repeat: false
+                    onTriggered: resetLoginUi(false)
+                }
                 width: listView.width
                 height: listView.height
                 visible: ListView.isCurrentItem
 
                 Connections {
                     function onLoginFailed() {
+                        loginTimeoutTimer.stop();
                         truePass.visible = false;
                         passwordField.visible = false;
                         passwordField.enabled = false;
@@ -300,6 +344,7 @@ Item {
                     }
 
                     function onLoginSucceeded() {
+                        loginTimeoutTimer.stop();
                     }
 
                     target: sddm
@@ -307,13 +352,7 @@ Item {
 
                 Connections {
                     function onRetry() {
-                        passwordField.text = "";
-                        passwordField.visible = true;
-                        passwordField.enabled = true;
-                        passwordField.focus = true;
-                        rightPanel.visible = true;
-                        leftPanel.visible = true;
-                        falsePass.visible = false;
+                        resetLoginUi(true);
                     }
 
                     target: falsePass
@@ -404,12 +443,15 @@ Item {
                     id: passwordField
 
                     function loginLogic() {
+                        if (!waffle.loginReady)
+                            return;
                         truePass.visible = true;
                         passwordField.visible = false;
                         passwordField.enabled = false;
                         rightPanel.visible = false;
                         leftPanel.visible = false;
                         sddm.login(userName, passwordField.text, session);
+                        loginTimeoutTimer.restart();
                         bootani.start();
                         capsOn.z = -1;
                     }
@@ -422,12 +464,15 @@ Item {
                     userName: parent.userName
                     userSession: parent.session
                     onLoginRequested: function(username, password, session) {
+                        if (!waffle.loginReady)
+                            return;
                         truePass.visible = true;
                         passwordField.visible = false;
                         passwordField.enabled = false;
                         rightPanel.visible = false;
                         leftPanel.visible = false;
                         sddm.login(username, password, session);
+                        loginTimeoutTimer.restart();
                         bootani.start();
                         capsOn.z = -1;
                     }

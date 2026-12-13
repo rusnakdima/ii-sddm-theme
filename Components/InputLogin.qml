@@ -18,6 +18,12 @@ Item {
 
     property bool loginFailed: false
     property bool isLoggingIn: false
+    // True once the greeter<->daemon handshake finished (sddm.connected).
+    // Submitting earlier — fast click/Enter right after the greeter
+    // appears, e.g. returning via lock-screen fast user switching —
+    // sends sddm.login() into a not-yet-connected socket: SDDM never
+    // sees the Login message (no journal line) and nothing starts.
+    property bool loginReady: false
     property bool usePasswordChars: Settings.lock_materialShapeChars
     property var customShapeSequence: [MaterialShape.Shape.Clover4Leaf, MaterialShape.Shape.Arrow, MaterialShape.Shape.Pill, MaterialShape.Shape.SoftBurst, MaterialShape.Shape.Diamond, MaterialShape.Shape.ClamShell, MaterialShape.Shape.Pentagon]
 
@@ -34,6 +40,42 @@ Item {
     Layout.fillHeight: false
     Layout.alignment: Qt.AlignBottom
     implicitWidth: inputRow.implicitWidth
+
+    // Single submission path for Enter and the login button. Typing a
+    // password before the gate opens is fine; only submitting waits.
+    function attemptLogin() {
+        if (!loginContainer.loginReady || loginContainer.isLoggingIn)
+            return;
+        if (!(config.AllowEmptyPassword == "true" || (effectiveUsername !== "" && password.text !== "")))
+            return;
+        loginContainer.isLoggingIn = true;
+        loginTimeoutTimer.restart();
+        sddm.login(effectiveUsername, password.text, inputContainer.selectedSession);
+    }
+
+    // Fallback in case `connected` is never delivered (e.g. display-server
+    // fallback restart): Connect lands ~1-2 s after the greeter starts, so
+    // 3 s is a safe bound that still opens the gate on its own.
+    Timer {
+        id: readyFallbackTimer
+        interval: 3000
+        running: true
+        repeat: false
+        onTriggered: loginContainer.loginReady = true
+    }
+
+    // A lost submission must not spin forever: hand the form back with
+    // the typed password kept, so Enter simply retries.
+    Timer {
+        id: loginTimeoutTimer
+        interval: 15000
+        repeat: false
+        onTriggered: {
+            loginContainer.isLoggingIn = false;
+            loginContainer.loginFailed = true;
+            wrongPasswordShakeAnim.restart();
+        }
+    }
 
     function focusActiveUserField() {
         if (selectUser.isOtherUser)
@@ -208,12 +250,7 @@ Item {
                         }
                     }
                     
-                    onAccepted: {
-                        if (!loginContainer.isLoggingIn && (config.AllowEmptyPassword == "true" || (effectiveUsername !== "" && password.text !== ""))) {
-                            loginContainer.isLoggingIn = true;
-                            sddm.login(effectiveUsername, password.text, inputContainer.selectedSession);
-                        }
-                    }
+                    onAccepted: loginContainer.attemptLogin()
 
                     background: Item {}
                 }
@@ -354,19 +391,14 @@ Item {
                 text: ""
                 hoverEnabled: true
                 focusPolicy: Qt.TabFocus
-                enabled: !loginContainer.isLoggingIn && (config.AllowEmptyPassword == "true" || (effectiveUsername !== "" && password.text !== ""))
+                enabled: loginContainer.loginReady && !loginContainer.isLoggingIn && (config.AllowEmptyPassword == "true" || (effectiveUsername !== "" && password.text !== ""))
                 onPressed: {
-                    if (!loginContainer.isLoggingIn)
+                    if (loginContainer.loginReady && !loginContainer.isLoggingIn)
                         loginRipple.state = "active";
 
                 }
                 onReleased: loginRipple.state = ""
-                onClicked: {
-                    if (!loginContainer.isLoggingIn) {
-                        loginContainer.isLoggingIn = true;
-                        sddm.login(effectiveUsername, password.text, inputContainer.selectedSession);
-                    }
-                }
+                onClicked: loginContainer.attemptLogin()
 
                 MouseArea {
                     anchors.fill: parent
@@ -566,7 +598,13 @@ Item {
     }
 
     Connections {
+        function onConnected() {
+            loginContainer.loginReady = true;
+            readyFallbackTimer.stop();
+        }
+
         function onLoginFailed() {
+            loginTimeoutTimer.stop();
             loginContainer.loginFailed = true;
             loginContainer.isLoggingIn = false;
             usernameField.text = "";
@@ -576,6 +614,7 @@ Item {
         }
 
         function onLoginSucceeded() {
+            loginTimeoutTimer.stop();
             loginContainer.isLoggingIn = false;
         }
 
