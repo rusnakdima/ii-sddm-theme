@@ -54,11 +54,17 @@ Pane {
 
             Component.onCompleted: {
                 // Animated images (WebP/GIF) play through AnimatedImage without
-                // FFmpeg's noisy h264 decoder. Real videos still use the static
-                // placeholder so sddm-helper cannot accumulate their stderr.
+                // FFmpeg's noisy h264 decoder. Real videos use the static
+                // placeholder until the user opts into playback: decoding in
+                // the greeter is expensive and can grow sddm-helper's memory.
                 const background = config.background || config.Background || "";
                 if (isVideo) {
                     source = config.BackgroundPlaceholder || "";
+                    const play = config.PlayVideoBackground?.toString() || "false";
+                    if (play === "true" || play === "1") {
+                        player.source = Qt.resolvedUrl(background);
+                        player.play();
+                    }
                 } else {
                     source = background;
                 }
