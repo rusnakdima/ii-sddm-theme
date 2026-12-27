@@ -54,13 +54,13 @@ Pane {
 
             Component.onCompleted: {
                 // Animated images (WebP/GIF) play through AnimatedImage without
-                // FFmpeg's noisy h264 decoder. Real videos use the static
-                // placeholder until the user opts into playback: decoding in
-                // the greeter is expensive and can grow sddm-helper's memory.
+                // FFmpeg's noisy h264 decoder. Real videos play automatically
+                // whenever a video wallpaper is selected; PlayVideoBackground
+                // remains an explicit opt-out for slow greeters.
                 const background = config.background || config.Background || "";
                 if (isVideo) {
                     source = config.BackgroundPlaceholder || "";
-                    const play = config.PlayVideoBackground?.toString() || "false";
+                    const play = config.PlayVideoBackground?.toString() || "true";
                     if (play === "true" || play === "1") {
                         player.source = Qt.resolvedUrl(background);
                         player.play();
