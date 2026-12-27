@@ -24,11 +24,6 @@ Button {
             }
 
             PropertyChanges {
-                target: passwordFieldPin
-                echoMode: TextInput.Normal
-            }
-
-            PropertyChanges {
                 target: revealText
                 color: Appearance.highContrastEnabled ? "#1AEBFF" : Colors.on_surface
             }
@@ -44,11 +39,6 @@ Button {
 
             PropertyChanges {
                 target: passwordField
-                echoMode: TextInput.Password
-            }
-
-            PropertyChanges {
-                target: passwordFieldPin
                 echoMode: TextInput.Password
             }
 

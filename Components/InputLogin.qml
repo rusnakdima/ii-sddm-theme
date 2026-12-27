@@ -21,10 +21,15 @@ Item {
     // True once the greeter<->daemon handshake finished (sddm.connected).
     // Submitting earlier — fast click/Enter right after the greeter
     // appears, e.g. returning via lock-screen fast user switching —
-    // sends sddm.login() into a not-yet-connected socket: SDDM never
+    // sends the login call into a not-yet-connected socket: SDDM never
     // sees the Login message (no journal line) and nothing starts.
     property bool loginReady: false
     property bool usePasswordChars: Settings.lock_materialShapeChars
+    // Password/PIN toggle (modeToggle button): PIN mode accepts digits
+    // only, asks the virtual keyboard for a numeric layout, and shows
+    // the same MaterialShape figures as password entry.
+    property bool pinMode: false
+    readonly property bool shapedInput: usePasswordChars
     property var customShapeSequence: [MaterialShape.Shape.Clover4Leaf, MaterialShape.Shape.Arrow, MaterialShape.Shape.Pill, MaterialShape.Shape.SoftBurst, MaterialShape.Shape.Diamond, MaterialShape.Shape.ClamShell, MaterialShape.Shape.Pentagon]
 
     // When "Other user" is picked the free-form field feeds sddm.login;
@@ -120,13 +125,6 @@ Item {
                 radius: Appearance.rounding.full
             }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 8
-                color: Colors.surface_container_low
-                radius: Appearance.rounding.full
-            }
-
             TextField {
                 id: usernameField
                 anchors.fill: parent
@@ -162,13 +160,14 @@ Item {
             id: inputRow
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 6
+            spacing: 0
 
+            // One single pill block holds the password/PIN field, the
+            // mode toggle and the circular login button.
             Item {
                 id: passwordField
                 implicitHeight: Appearance.formRowHeight
-                implicitWidth: 219
-                Layout.rightMargin: -Layout.leftMargin
+                implicitWidth: 300
 
                 Loader {
                     active: config.Shadow == "true"
@@ -185,59 +184,69 @@ Item {
                     anchors.fill: parent
                     color: Colors.surface_container
                     radius: Appearance.rounding.full
+                    border {
+                        width: 1
+                        color: loginContainer.loginFailed ? Colors.error : (password.activeFocus ? Colors.primary : "transparent")
+                    }
+
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: 150
+                        }
+
+                    }
+
                 }
 
                 Rectangle {
                     id: fieldBackground
                 anchors.fill: parent
-                anchors.margins: 8
-                color: Colors.surface_container_low
+                color: "transparent"
                 radius: Appearance.rounding.full
-                
-                // overkill way to make password chars respect the radius
-                layer.enabled: true
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: fieldBackground.width
-                        height: fieldBackground.height
-                        radius: fieldBackground.radius
-                    }
-                }
 
+                // Drawn ourselves in every mode: Qt's built-in TextField
+                // placeholder drifts to the top edge of the pill when the
+                // field has focus with the Google Sans Flex variable font.
                 Text {
                     id: customPlaceholder
-                    visible: usePasswordChars && password.text.length === 0
+                    visible: password.text.length === 0
                     anchors.fill: parent
-                    anchors.margins: 11
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 128
                     verticalAlignment: Text.AlignVCenter
-                    text: loginContainer.loginFailed ? "Incorrect password" : "Enter password"
+                    text: loginContainer.pinMode
+                        ? (loginContainer.loginFailed ? "Incorrect PIN" : "Enter PIN")
+                        : (loginContainer.loginFailed ? "Incorrect password" : "Enter password")
                     color: loginContainer.loginFailed ? Colors.error : Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, 0.6)
                     font.family: Appearance.font_family_main
-                    font.pixelSize: Appearance.font.pixelSize.small
+                    font.pixelSize: Appearance.font.pixelSize.normal
                 }
 
                 TextField {
                     id: password
                     anchors.fill: parent
-                    anchors.margins: 11
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 128
                     verticalAlignment: TextInput.AlignVCenter
-                    color: usePasswordChars ? "transparent" : Colors.colOnLayer1
+                    color: loginContainer.shapedInput ? "transparent" : Colors.colOnLayer1
                     focus: true
                     focusPolicy: Qt.StrongFocus
                     Component.onCompleted: password.forceActiveFocus()
 
                     echoMode: TextInput.Password
-                    placeholderText: loginContainer.loginFailed ? "Incorrect password" : "Enter password"
-                    placeholderTextColor: loginContainer.loginFailed ? Colors.error : Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, 0.6)
+                    inputMethodHints: loginContainer.pinMode ? (Qt.ImhDigitsOnly | Qt.ImhHiddenText) : Qt.ImhHiddenText
+                    // customPlaceholder draws the hint (see above); the
+                    // built-in one would double-render and drift.
+                    placeholderText: ""
                     font.family: Appearance.font_family_main
                     font.pixelSize: Appearance.font.pixelSize.normal
-                    cursorVisible: !usePasswordChars
-                    opacity: usePasswordChars ? 0 : 1
+                    cursorVisible: !loginContainer.shapedInput
+                    opacity: loginContainer.shapedInput ? 0 : 1
                     enabled: !loginContainer.isLoggingIn
                     
                     onTextChanged: {
                         if (loginContainer.loginFailed && text.length > 0) loginContainer.loginFailed = false;
-                        if (!usePasswordChars) return;
+                        if (!loginContainer.shapedInput) return;
 
                         var currentLength = passwordCharsModel.count;
                         var newLength = text.length;
@@ -252,20 +261,36 @@ Item {
                     
                     onAccepted: loginContainer.attemptLogin()
 
+                    // PIN mode is digits-only, whatever the keyboard sends.
+                    onTextEdited: {
+                        if (!loginContainer.pinMode)
+                            return;
+                        var clean = text.replace(/\D/g, "");
+                        if (clean === text)
+                            return;
+                        var digitsBeforeCursor = 0;
+                        for (var i = 0; i < Math.min(cursorPosition, text.length); i++) {
+                            if (text.charAt(i) >= "0" && text.charAt(i) <= "9")
+                                digitsBeforeCursor++;
+                        }
+                        password.text = clean;
+                        password.cursorPosition = digitsBeforeCursor;
+                    }
+
                     background: Item {}
                 }
 
                 PasswordChars {
                     id: passwordDisplay
                     passwordModel: passwordCharsModel
-                    usePasswordChars: loginContainer.usePasswordChars
+                    usePasswordChars: loginContainer.shapedInput
                     customShapeSequence: loginContainer.customShapeSequence
                     cursorPosition: password.cursorPosition
                     
                     anchors {
                         fill: parent
-                        leftMargin: 4
-                        rightMargin: -4
+                        leftMargin: 12
+                        rightMargin: 128
                     }
                 }
 
@@ -281,8 +306,9 @@ Item {
                 Item {
                     id: capsLock
 
+                    // Left of the mode toggle / login button trailing zone.
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: 96
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: 24
                     implicitHeight: 24
@@ -372,20 +398,63 @@ Item {
 
             }
 
-        }
+            // Cyclic Password/PIN switch, inside the same pill block,
+            // left of the login button. Switching clears the field so
+            // a password tail never leaks into PIN entry (or back).
+            Button {
+                id: modeToggle
 
-        Item {
-            id: login
+                anchors {
+                    right: parent.right
+                    rightMargin: 54
+                    verticalCenter: parent.verticalCenter
+                }
+                implicitWidth: 36
+                implicitHeight: 36
+                hoverEnabled: true
+                focusPolicy: Qt.TabFocus
+                Accessible.name: loginContainer.pinMode ? qsTr("Switch to password") : qsTr("Switch to PIN")
+                onClicked: {
+                    loginContainer.pinMode = !loginContainer.pinMode;
+                    loginContainer.loginFailed = false;
+                    password.text = "";
+                    password.forceActiveFocus();
+                }
 
-            Layout.fillHeight: true
-            Layout.preferredWidth: loginButton.implicitWidth + 18
-            Layout.alignment: Qt.AlignVCenter
-            Layout.leftMargin: -18
+                background: Rectangle {
+                    radius: width / 2
+                    color: modeToggle.down ? Colors.surface_variant : (modeToggle.hovered ? Colors.surface_container_highest : "transparent")
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 150
+                        }
+
+                    }
+
+                }
+
+                contentItem: Item {
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        fill: 1
+                        text: loginContainer.pinMode ? "password" : "pin"
+                        iconSize: 20
+                        color: modeToggle.hovered ? Colors.on_surface : Colors.on_surface_variant
+                    }
+
+                }
+
+            }
 
             Button {
                 id: loginButton
 
-                anchors.centerIn: parent
+                anchors {
+                    right: parent.right
+                    rightMargin: 8
+                    verticalCenter: parent.verticalCenter
+                }
                 implicitWidth: 40
                 implicitHeight: 40
                 text: ""

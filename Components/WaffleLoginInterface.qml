@@ -636,6 +636,30 @@ Item {
 
     }
 
+    // Battery at the bottom-right, left of the tray buttons. Kept at
+    // the root (above the lock-screen layer) instead of inside
+    // rightPanel so it is already visible on the lock screen, at the
+    // same spot the tray row uses after unlocking: rightPanel sits
+    // 65px from the corner and holds four 40px buttons with 10px gaps
+    // (65 + 4*40 + 3*10 + 12 = 267 from the right edge). The buttons
+    // hang from rightPanel's bottom edge (y 959..999 on 1024px), so
+    // their centre is 979: battery bottom = 979 + 9 (half glyph)
+    // => bottomMargin 36.
+    BatteryIndicator {
+        id: batteryIndicator
+
+        anchors {
+            right: parent.right
+            rightMargin: 267
+            bottom: parent.bottom
+            bottomMargin: 36
+        }
+        z: 6
+
+        contentColor: "#FFFFFF"
+        textOnFillColor: "#1a1110"
+    }
+
     Rectangle {
         id: leftPanel
 

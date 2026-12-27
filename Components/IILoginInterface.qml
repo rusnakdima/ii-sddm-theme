@@ -77,6 +77,27 @@ Item {
             Layout.alignment: Qt.AlignBottom
         }
 
+        Item {
+            id: batteryPill
+
+            Layout.alignment: Qt.AlignBottom
+            Layout.preferredHeight: Appearance.formRowHeight
+            Layout.preferredWidth: batteryIndicator.present ? batteryIndicator.implicitWidth + 20 : 0
+            visible: batteryIndicator.present
+
+            Rectangle {
+                anchors.fill: parent
+                color: Colors.surface_container
+                radius: height / 2
+            }
+
+            BatteryIndicator {
+                id: batteryIndicator
+
+                anchors.centerIn: parent
+            }
+        }
+
         SystemButtons {
             id: systemButtons
 

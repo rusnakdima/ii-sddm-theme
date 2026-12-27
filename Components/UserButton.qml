@@ -87,6 +87,12 @@ FocusScope {
             if (event.key === Qt.Key_Return) {
                 selectRow(userList.currentIndex);
                 event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                userList.currentIndex = Math.max(0, userList.currentIndex - 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down) {
+                userList.currentIndex = Math.min(userIsland.userCount, userList.currentIndex + 1);
+                event.accepted = true;
             } else if (event.key === Qt.Key_Escape) {
                 userPopup.close();
                 event.accepted = true;
@@ -139,8 +145,16 @@ FocusScope {
         hoverEnabled: true
         focusPolicy: Qt.NoFocus
         onClicked: {
+            // Toggle, not just open. With CloseOnPressOutside the press on
+            // this button closes the popup and onClicked would immediately
+            // reopen it, so a second click could never close the dropdown.
+            // CloseOnPressOutsideParent (below) only fires for presses
+            // outside this item, leaving the button in sole control.
             userIsland.forceActiveFocus();
-            userPopup.open();
+            if (userPopup.opened)
+                userPopup.close();
+            else
+                userPopup.open();
         }
 
         background: Item {
@@ -189,7 +203,8 @@ FocusScope {
         padding: 6
         modal: false
         focus: false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+        onOpened: userList.currentIndex = userIsland.currentIndex
 
         background: Rectangle {
             color: Colors.primary_container
@@ -202,7 +217,6 @@ FocusScope {
             clip: true
             interactive: true
             spacing: 6
-            currentIndex: userIsland.currentIndex
             delegate: Item {
                 width: userList.width
                 height: userIsland.rowHeight
