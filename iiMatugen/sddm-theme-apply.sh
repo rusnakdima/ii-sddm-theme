@@ -135,22 +135,39 @@ if [ ! -f "$CONF_FILE" ]; then
     exit 9
 fi
 
+BACKGROUND_COPY_SRC="$WALLPAPER_PATH"
+PLACEHOLDER_TEMP=""
 if [ "$IS_IMAGE" = true ]; then
     sed -i -E \
         -e "s|^BackgroundPlaceholder=\"[^\"]*\"|BackgroundPlaceholder=\"\"|" \
         -e "s|^Background=\"Backgrounds/background\.[^\"]+\"|Background=\"Backgrounds/${BACKGROUND_FILENAME}\"|" \
         "$CONF_FILE"
 else
-    # Se è un video, generiamo una miniatura temporanea come placeholder
+    # Video: create a lightweight playable 720p30 proxy and a poster frame.
     PLACEHOLDER_FILENAME="placeholder.png"
-    PLACEHOLDER_TEMP="/tmp/sddm_placeholder_$$.png"
-    ffmpeg -y -i "$WALLPAPER_PATH" -ss 00:00:01.000 -vframes 1 "$PLACEHOLDER_TEMP" >/dev/null 2>&1 || {
+    PH_TMPDIR="$(mktemp -d /tmp/sddm_apply.XXXXXX)"
+    PLACEHOLDER_TEMP="$PH_TMPDIR/placeholder.png"
+    ffmpeg -y -i "$WALLPAPER_PATH" -ss 00:00:01.000 \
+        -vf 'scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720' \
+        -frames:v 1 "$PLACEHOLDER_TEMP" >/dev/null 2>&1 || {
         echo "Error: failed to generate thumbnail with ffmpeg" >&2
+        rm -rf "$PH_TMPDIR"
         exit 10
     }
+    PROXY_TEMP="$PH_TMPDIR/background.mp4"
+    if ffmpeg -y -i "$WALLPAPER_PATH" \
+        -vf 'scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720,fps=30' \
+        -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -an \
+        -movflags +faststart "$PROXY_TEMP" >/dev/null 2>&1 && [ -s "$PROXY_TEMP" ]; then
+        BACKGROUND_COPY_SRC="$PROXY_TEMP"
+        BACKGROUND_FILENAME="background.mp4"
+    else
+        echo "Warning: ffmpeg proxy failed; using the original video"
+    fi
     sed -i -E \
         -e "s|^BackgroundPlaceholder=\"[^\"]*\"|BackgroundPlaceholder=\"Backgrounds/${PLACEHOLDER_FILENAME}\"|" \
         -e "s|^Background=\"Backgrounds/background\.[^\"]+\"|Background=\"Backgrounds/${BACKGROUND_FILENAME}\"|" \
+        -e "s|^PlayVideoBackground=\"[^\"]*\"|PlayVideoBackground=\"true\"|" \
         "$CONF_FILE"
 fi
 
@@ -180,12 +197,12 @@ run_root mkdir -p -m 755 "$DEST/Themes"
 
 run_root cp --no-dereference --preserve=mode,timestamps "$COLORS_QML_SOURCE" "$DEST/Components/Colors.qml"
 run_root cp --no-dereference --preserve=mode,timestamps "$SETTINGS_QML_SOURCE" "$DEST/Components/Settings.qml"
-run_root cp --no-dereference --preserve=mode,timestamps "$WALLPAPER_PATH" "$DEST/Backgrounds/$BACKGROUND_FILENAME"
+run_root cp --no-dereference --preserve=mode,timestamps "$BACKGROUND_COPY_SRC" "$DEST/Backgrounds/$BACKGROUND_FILENAME"
 run_root cp --no-dereference --preserve=mode,timestamps "$CONF_FILE" "$DEST/Themes/ii-sddm.conf"
 
 if [ "$IS_VIDEO" = true ]; then
     run_root cp --no-dereference --preserve=mode,timestamps "$PLACEHOLDER_TEMP" "$DEST/Backgrounds/$PLACEHOLDER_FILENAME"
-    rm -f "$PLACEHOLDER_TEMP"
+    rm -rf "$(dirname "$PLACEHOLDER_TEMP")"
 fi
 
 run_root chmod 644 "$DEST/Components/Colors.qml" "$DEST/Components/Settings.qml" "$DEST/Backgrounds/$BACKGROUND_FILENAME" "$DEST/Themes/ii-sddm.conf"

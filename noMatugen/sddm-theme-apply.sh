@@ -64,6 +64,8 @@ fi
 
 BACKGROUND_FILENAME="background.${WALLPAPER_EXT_LOWER}"
 BACKGROUND_SOURCE="$WALLPAPER_PATH"
+BACKGROUND_COPY_SRC="$WALLPAPER_PATH"
+PLACEHOLDER=""
 
 # === Validate config file ===
 CONF_FILE="$SCRIPT_DIR/ii-sddm.conf"
@@ -78,18 +80,37 @@ if $IS_IMAGE; then
         "$CONF_FILE"
 else
     echo "🎥 Detected wallpaper type: video (thumbnail will be generated)"
-    PLACEHOLDER="$SCRIPT_DIR/placeholder.png"
 
     if ! command -v ffmpeg &> /dev/null; then
         echo "❌ ffmpeg not installed. Please install ffmpeg to use video wallpapers."
         exit 13
     fi
 
-    ffmpeg -y -i "$WALLPAPER_PATH" -ss 00:00:01 -vframes 1 "$PLACEHOLDER" >/dev/null 2>&1
+    # Video: create a lightweight playable 720p30 proxy and a poster frame.
+    PH_TMPDIR="$(mktemp -d /tmp/sddm_apply.XXXXXX)"
+    PLACEHOLDER="$PH_TMPDIR/placeholder.png"
+    ffmpeg -y -i "$WALLPAPER_PATH" -ss 00:00:01.000 \
+        -vf 'scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720' \
+        -frames:v 1 "$PLACEHOLDER" >/dev/null 2>&1 || {
+        echo "Error: failed to generate thumbnail with ffmpeg" >&2
+        rm -rf "$PH_TMPDIR"
+        exit 10
+    }
+    PROXY_TEMP="$PH_TMPDIR/background.mp4"
+    if ffmpeg -y -i "$WALLPAPER_PATH" \
+        -vf 'scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720,fps=30' \
+        -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -an \
+        -movflags +faststart "$PROXY_TEMP" >/dev/null 2>&1 && [ -s "$PROXY_TEMP" ]; then
+        BACKGROUND_COPY_SRC="$PROXY_TEMP"
+        BACKGROUND_FILENAME="background.mp4"
+    else
+        echo "Warning: ffmpeg proxy failed; using the original video"
+    fi
 
     sed -i -E \
         -e "s|^BackgroundPlaceholder=\"[^\"]*\"|BackgroundPlaceholder=\"Backgrounds/placeholder.png\"|" \
         -e "s|^Background=\"Backgrounds/[^\"]+\"|Background=\"Backgrounds/${BACKGROUND_FILENAME}\"|" \
+        -e "s|^PlayVideoBackground=\"[^\"]*\"|PlayVideoBackground=\"true\"|" \
         "$CONF_FILE"
 fi
 
@@ -101,12 +122,13 @@ sudo mkdir -p "$DEST/Components" "$DEST/Backgrounds" "$DEST/Themes"
 # Copy components and config
 sudo cp "$SCRIPT_DIR/Colors.qml" "$DEST/Components/"
 sudo cp "$SCRIPT_DIR/Settings.qml" "$DEST/Components/"
-sudo cp "$BACKGROUND_SOURCE" "$DEST/Backgrounds/$BACKGROUND_FILENAME"
+sudo cp "$BACKGROUND_COPY_SRC" "$DEST/Backgrounds/$BACKGROUND_FILENAME"
 sudo cp "$CONF_FILE" "$DEST/Themes/ii-sddm.conf"
 
 # Copy placeholder if video wallpaper
 if $IS_VIDEO; then
     sudo cp "$PLACEHOLDER" "$DEST/Backgrounds/placeholder.png"
+    rm -rf "$(dirname "$PLACEHOLDER")"
 fi
 
 # Permissions

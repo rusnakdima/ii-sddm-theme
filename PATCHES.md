@@ -18,7 +18,7 @@ new upstream releases.
 | `Components/Waffle/RevealButton.qml` | Removed `PropertyChanges` targeting the non-existent `passwordFieldPin` | Dangling upstream references; the field's own `echoMode` binding already handles reveal |
 | `Components/UserButton.qml` | Button now toggles the popup; `CloseOnPressOutsideParent` replaces `CloseOnPressOutside`; arrow keys move the highlighted row | Pressing the button while open closed the popup on press and the click handler reopened it, so the dropdown could never be closed from its own button |
 | `Components/Colors.qml` | Custom colour palette | Matches the rest of the desktop theme |
-| `iiMatugen/sddm-theme-apply.sh` | Root-aware `run_root` helper | Apply the theme from a root-owned install without breaking permissions |
+| `iiMatugen/sddm-theme-apply.sh`, `Matugen/sddm-theme-apply.sh`, `noMatugen/sddm-theme-apply.sh` | Video wallpapers build a 1280x720 30 fps H.264 proxy plus a poster placeholder and set `PlayVideoBackground="true"`; `iiMatugen` also keeps the root-aware `run_root` helper | Playable video greeter backgrounds without decoding a 4K60 source or relying on per-device scripts that a fresh install does not carry |
 | `setup.sh` | `sudo -n` for non-interactive setup | Allows the installer to run without prompting for a password |
 
 Per-device generated files (`Components/Settings.qml`, `iiMatugen/Settings.qml`,
