@@ -19,6 +19,7 @@ new upstream releases.
 | `Components/UserButton.qml` | Button now toggles the popup; `CloseOnPressOutsideParent` replaces `CloseOnPressOutside`; arrow keys move the highlighted row | Pressing the button while open closed the popup on press and the click handler reopened it, so the dropdown could never be closed from its own button |
 | `Components/Colors.qml` | Custom colour palette | Matches the rest of the desktop theme |
 | `iiMatugen/sddm-theme-apply.sh`, `Matugen/sddm-theme-apply.sh`, `noMatugen/sddm-theme-apply.sh` | Video wallpapers build a 1280x720 30 fps H.264 proxy plus a poster placeholder and set `PlayVideoBackground="true"`; `iiMatugen` also keeps the root-aware `run_root` helper | Playable video greeter backgrounds without decoding a 4K60 source or relying on per-device scripts that a fresh install does not carry |
+| `Components/Settings.qml` + variant `Settings.qml` templates | Defaults synced to the live end4-pC theme choices: `cookie` clock, `dot` second hand, `hh:mm:ss`, quotes off, plus `digital_adaptiveAlignment` / `digital_font_family` used by `DigitalClock.qml` | A fresh install renders the same greeter parameters as the configured desktop |
 | `setup.sh` | `sudo -n` for non-interactive setup | Allows the installer to run without prompting for a password |
 
 Per-device generated files (`Components/Settings.qml`, `iiMatugen/Settings.qml`,
