@@ -68,9 +68,25 @@ def format_qml_value(val: Any) -> str:
     if isinstance(val, bool):
         return "true" if val else "false"
     if isinstance(val, str):
-        # Escape backslashes, quotes, and newlines
-        safe_str = val.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-        return f'"{safe_str}"'
+        # Escape QML string syntax and all control/line characters so a config
+        # value cannot close the string or inject QML statements.
+        out = []
+        for ch in val:
+            if ch == "\\":
+                out.append("\\\\")
+            elif ch == '"':
+                out.append('\\"')
+            elif ch == "\n":
+                out.append("\\n")
+            elif ch == "\r":
+                out.append("\\r")
+            elif ch == "\t":
+                out.append("\\t")
+            elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+                out.append(f"\\u{ord(ch):04x}")
+            else:
+                out.append(ch)
+        return '"' + "".join(out) + '"'
     if val is None:
         return "null"
     return str(val)

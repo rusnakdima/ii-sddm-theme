@@ -25,7 +25,7 @@ validate_path() {
 
 # --- Local user name ---
 REAL_USER="${SUDO_USER:-$USER}"
-USER_HOME="$(eval echo "~$REAL_USER")"
+USER_HOME="$(getent passwd "$REAL_USER" 2>/dev/null | cut -d: -f6 || true)"
 
 # Validate USER_HOME
 if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
