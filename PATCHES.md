@@ -6,7 +6,7 @@ new upstream releases.
 
 | File | Change | Reason |
 | --- | --- | --- |
-| `Main.qml` | Keeps animated WebP/GIF backgrounds and plays video backgrounds automatically (`PlayVideoBackground`, default true; explicit false keeps the placeholder) | Video wallpapers selected in end4-pC are playable in the greeter; the opt-out remains for slow machines |
+| `Main.qml` | Keeps animated WebP/GIF backgrounds; video backgrounds use the static placeholder unless explicitly opted in (`PlayVideoBackground`, default false) | The QtMultimedia FFmpeg H.264 decoder crashed the greeter during login teardown on the laptop; live video remains opt-in |
 | `Components/UserButton.qml` | Always-visible dropdown; appends an **"Other user"** row after `userModel`; `selectionChanged()` / `accepted()` signals; guards `lastIndex` and falls back to "Other user" when SDDM scans zero accounts | User list stays a dropdown; "Other user" reveals the free-form username field; a broken SDDM user scan no longer leaves a blank selector |
 | `Components/InputLogin.qml` | Extra username `TextField` above the password field, shown only for "Other user"; login uses the typed name in that case, the dropdown selection otherwise; trim/lowercase rules preserved | Allow authenticating arbitrary usernames without giving up the dropdown |
 | `Components/Input.qml` | Wires `selectUser` selection/accepted signals to focus the active field | Keyboard focus follows the chosen user source |
@@ -18,7 +18,7 @@ new upstream releases.
 | `Components/Waffle/RevealButton.qml` | Removed `PropertyChanges` targeting the non-existent `passwordFieldPin` | Dangling upstream references; the field's own `echoMode` binding already handles reveal |
 | `Components/UserButton.qml` | Button now toggles the popup; `CloseOnPressOutsideParent` replaces `CloseOnPressOutside`; arrow keys move the highlighted row | Pressing the button while open closed the popup on press and the click handler reopened it, so the dropdown could never be closed from its own button |
 | `Components/Colors.qml` | Custom colour palette | Matches the rest of the desktop theme |
-| `iiMatugen/sddm-theme-apply.sh`, `Matugen/sddm-theme-apply.sh`, `noMatugen/sddm-theme-apply.sh` | Video wallpapers build a 1280x720 30 fps H.264 proxy plus a poster placeholder and set `PlayVideoBackground="true"`; `iiMatugen` also keeps the root-aware `run_root` helper | Playable video greeter backgrounds without decoding a 4K60 source or relying on per-device scripts that a fresh install does not carry |
+| `iiMatugen/sddm-theme-apply.sh`, `Matugen/sddm-theme-apply.sh`, `noMatugen/sddm-theme-apply.sh` | Video wallpapers build a 1280x720 30 fps H.264 proxy plus a poster placeholder and leave `PlayVideoBackground` at its default false (opt-in); `iiMatugen` also keeps the root-aware `run_root` helper | Poster/preview available for video wallpapers without starting the unstable FFmpeg decoder in the greeter |
 | `Components/Settings.qml` + variant `Settings.qml` templates | Defaults synced to the live end4-pC theme choices: `cookie` clock, `dot` second hand, `hh:mm:ss`, quotes off, plus `digital_adaptiveAlignment` / `digital_font_family` used by `DigitalClock.qml` | A fresh install renders the same greeter parameters as the configured desktop |
 | `setup.sh` | `sudo -n` for non-interactive setup | Allows the installer to run without prompting for a password |
 

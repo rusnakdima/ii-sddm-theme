@@ -110,7 +110,6 @@ else
     sed -i -E \
         -e "s|^BackgroundPlaceholder=\"[^\"]*\"|BackgroundPlaceholder=\"Backgrounds/placeholder.png\"|" \
         -e "s|^Background=\"Backgrounds/[^\"]+\"|Background=\"Backgrounds/${BACKGROUND_FILENAME}\"|" \
-        -e "s|^PlayVideoBackground=\"[^\"]*\"|PlayVideoBackground=\"true\"|" \
         "$CONF_FILE"
 fi
 

@@ -54,13 +54,14 @@ Pane {
 
             Component.onCompleted: {
                 // Animated images (WebP/GIF) play through AnimatedImage without
-                // FFmpeg's noisy h264 decoder. Real videos play automatically
-                // whenever a video wallpaper is selected; PlayVideoBackground
-                // remains an explicit opt-out for slow greeters.
+                // FFmpeg's noisy h264 decoder. Real videos stay on the static
+                // poster by default: QtMultimedia's FFmpeg backend has crashed
+                // the greeter during login teardown. PlayVideoBackground="true"
+                // is an explicit opt-in for machines that want live video.
                 const background = config.background || config.Background || "";
                 if (isVideo) {
                     source = config.BackgroundPlaceholder || "";
-                    const play = config.PlayVideoBackground?.toString() || "true";
+                    const play = config.PlayVideoBackground?.toString() || "false";
                     if (play === "true" || play === "1") {
                         player.source = Qt.resolvedUrl(background);
                         player.play();
